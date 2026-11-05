@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\SubjectController as AdminSubjectController;
+use App\Http\Controllers\Api\Admin\TopicController as AdminTopicController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\HomeController;
 use App\Http\Controllers\Api\ProfileController;
@@ -40,4 +42,16 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/sessions/{session}/start', [SessionController::class, 'start']);
     Route::post('/sessions/{session}/complete', [SessionController::class, 'complete']);
     Route::post('/sessions/{session}/reflect', [SessionController::class, 'reflect']);
+
+    Route::middleware('admin')->prefix('admin')->group(function () {
+        Route::get('/subjects', [AdminSubjectController::class, 'index']);
+        Route::post('/subjects', [AdminSubjectController::class, 'store']);
+        Route::put('/subjects/{subject}', [AdminSubjectController::class, 'update']);
+        Route::delete('/subjects/{subject}', [AdminSubjectController::class, 'destroy']);
+
+        Route::get('/subjects/{subject}/topics', [AdminTopicController::class, 'index']);
+        Route::post('/subjects/{subject}/topics', [AdminTopicController::class, 'store']);
+        Route::put('/topics/{topic}', [AdminTopicController::class, 'update']);
+        Route::delete('/topics/{topic}', [AdminTopicController::class, 'destroy']);
+    });
 });

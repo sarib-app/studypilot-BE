@@ -26,7 +26,15 @@ use Laravel\Sanctum\HasApiTokens;
     'apple_id',
     'reminder_lead_minutes',
     'nudge_if_not_begun',
+    'notify_session_reminders',
+    'notify_break_timer_alerts',
+    'notify_streak_nudges',
+    'notify_achievements',
+    'notify_product_updates',
 ])]
+// role and organization_id are deliberately NOT fillable — never settable through a normal
+// profile-update style request; only ever assigned directly (e.g. User::create(array_merge(...,
+// ['role' => 'admin']))) from a context that's already verified the caller may do that.
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -43,6 +51,11 @@ class User extends Authenticatable
         return $this->hasMany(StudySession::class);
     }
 
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
     /**
      * Get the attributes that should be cast.
      *
@@ -55,6 +68,11 @@ class User extends Authenticatable
             'dob' => 'date',
             'password' => 'hashed',
             'nudge_if_not_begun' => 'boolean',
+            'notify_session_reminders' => 'boolean',
+            'notify_break_timer_alerts' => 'boolean',
+            'notify_streak_nudges' => 'boolean',
+            'notify_achievements' => 'boolean',
+            'notify_product_updates' => 'boolean',
         ];
     }
 }
