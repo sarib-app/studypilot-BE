@@ -28,6 +28,27 @@ class ProgressController extends Controller
             'streak_days' => StudySession::currentStreakFor($user),
             ...StudySession::weeklyStatsFor($user),
             'days' => StudySession::dailyMinutesFor($user, self::DAILY_BREAKDOWN_DAYS, $windowEnd),
+            'subjects' => $this->subjectBreakdownFor($user),
         ]);
+    }
+
+    /** All-time completed minutes per subject, most-studied first — the data behind the
+     * Progress tab's subject-level progress bars from spec 8.3. */
+    private function subjectBreakdownFor($user): array
+    {
+        return StudySession::where('user_id', $user->id)
+            ->where('status', 'completed')
+            ->selectRaw('subject_id, SUM(actual_minutes) as minutes')
+            ->groupBy('subject_id')
+            ->having('minutes', '>', 0)
+            ->orderByDesc('minutes')
+            ->with('subject:id,name,color_key')
+            ->get()
+            ->map(fn ($row) => [
+                'subject' => $row->subject,
+                'minutes' => (int) $row->minutes,
+            ])
+            ->values()
+            ->all();
     }
 }

@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\Admin\LearningContentController as AdminLearningCon
 use App\Http\Controllers\Api\Admin\QuestionController as AdminQuestionController;
 use App\Http\Controllers\Api\Admin\SubjectController as AdminSubjectController;
 use App\Http\Controllers\Api\Admin\TopicController as AdminTopicController;
+use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BadgeController;
 use App\Http\Controllers\Api\DocumentController;
@@ -36,12 +37,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/onboarding/subjects', [ProfileController::class, 'updateSubjects']);
     Route::put('/onboarding/goal', [ProfileController::class, 'updateGoal']);
     Route::put('/settings/reminders', [ProfileController::class, 'updateReminderSettings']);
+    Route::put('/settings/notifications', [ProfileController::class, 'updateNotificationSettings']);
 
     Route::get('/home', [HomeController::class, 'index']);
     Route::get('/progress', [ProgressController::class, 'index']);
 
     Route::get('/sessions', [SessionController::class, 'index']);
     Route::post('/sessions', [SessionController::class, 'store']);
+    Route::get('/sessions/history', [SessionController::class, 'history']);
     Route::post('/sessions/copy-last-week', [SessionController::class, 'copyLastWeek']);
     Route::get('/sessions/{session}', [SessionController::class, 'show']);
     Route::put('/sessions/{session}', [SessionController::class, 'update']);
@@ -89,5 +92,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/questions/{question}', [AdminQuestionController::class, 'destroy']);
 
         Route::get('/documents', [AdminDocumentController::class, 'index']);
+
+        Route::get('/users', [AdminUserController::class, 'index']);
     });
 });

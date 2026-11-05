@@ -102,4 +102,22 @@ class ProfileController extends Controller
 
         return response()->json($user->load('subjects'));
     }
+
+    /** The 5 category toggles from spec 9.1 — separate from reminder lead-time above, which is a
+     * different business rule (section 3.3) even though both live on the same Settings screen. */
+    public function updateNotificationSettings(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'notify_session_reminders' => ['required', 'boolean'],
+            'notify_break_timer_alerts' => ['required', 'boolean'],
+            'notify_streak_nudges' => ['required', 'boolean'],
+            'notify_achievements' => ['required', 'boolean'],
+            'notify_product_updates' => ['required', 'boolean'],
+        ]);
+
+        $user = $request->user();
+        $user->update($validated);
+
+        return response()->json($user->load('subjects'));
+    }
 }

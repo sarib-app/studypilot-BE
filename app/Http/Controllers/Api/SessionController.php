@@ -35,6 +35,19 @@ class SessionController extends Controller
         return response()->json($query->orderBy('scheduled_at')->get());
     }
 
+    /** Full completed-session log, newest first — distinct from index() above, which is always
+     * scoped to a single day or week for the Plan screen. */
+    public function history(Request $request): JsonResponse
+    {
+        $sessions = StudySession::where('user_id', $request->user()->id)
+            ->where('status', 'completed')
+            ->with('subject')
+            ->orderByDesc('completed_at')
+            ->paginate(20);
+
+        return response()->json($sessions);
+    }
+
     public function show(Request $request, StudySession $session): JsonResponse
     {
         $this->authorizeOwner($request, $session);
