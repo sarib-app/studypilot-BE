@@ -51,6 +51,16 @@ class User extends Authenticatable
         return $this->hasMany(StudySession::class);
     }
 
+    public function quizAttempts(): HasMany
+    {
+        return $this->hasMany(QuizAttempt::class);
+    }
+
+    public function userBadges(): HasMany
+    {
+        return $this->hasMany(UserBadge::class);
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === 'admin';

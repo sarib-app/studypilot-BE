@@ -1,11 +1,16 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\LearningContentController as AdminLearningContentController;
+use App\Http\Controllers\Api\Admin\QuestionController as AdminQuestionController;
 use App\Http\Controllers\Api\Admin\SubjectController as AdminSubjectController;
 use App\Http\Controllers\Api\Admin\TopicController as AdminTopicController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BadgeController;
 use App\Http\Controllers\Api\HomeController;
+use App\Http\Controllers\Api\LearnController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ProgressController;
+use App\Http\Controllers\Api\QuizController;
 use App\Http\Controllers\Api\SessionController;
 use App\Models\Subject;
 use Illuminate\Support\Facades\Route;
@@ -43,6 +48,16 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/sessions/{session}/complete', [SessionController::class, 'complete']);
     Route::post('/sessions/{session}/reflect', [SessionController::class, 'reflect']);
 
+    Route::get('/subjects/{subject}/topics', [LearnController::class, 'topics']);
+    Route::get('/topics/{topic}/content', [LearnController::class, 'content']);
+
+    Route::post('/quizzes', [QuizController::class, 'store']);
+    Route::get('/quizzes/{quiz}', [QuizController::class, 'show']);
+    Route::put('/quizzes/{quiz}/answers', [QuizController::class, 'answer']);
+    Route::post('/quizzes/{quiz}/submit', [QuizController::class, 'submit']);
+
+    Route::get('/badges', [BadgeController::class, 'index']);
+
     Route::middleware('admin')->prefix('admin')->group(function () {
         Route::get('/subjects', [AdminSubjectController::class, 'index']);
         Route::post('/subjects', [AdminSubjectController::class, 'store']);
@@ -53,5 +68,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/subjects/{subject}/topics', [AdminTopicController::class, 'store']);
         Route::put('/topics/{topic}', [AdminTopicController::class, 'update']);
         Route::delete('/topics/{topic}', [AdminTopicController::class, 'destroy']);
+
+        Route::get('/topics/{topic}/content', [AdminLearningContentController::class, 'index']);
+        Route::post('/topics/{topic}/content', [AdminLearningContentController::class, 'store']);
+        Route::put('/content/{content}', [AdminLearningContentController::class, 'update']);
+        Route::delete('/content/{content}', [AdminLearningContentController::class, 'destroy']);
+
+        Route::get('/subjects/{subject}/questions', [AdminQuestionController::class, 'index']);
+        Route::post('/subjects/{subject}/questions', [AdminQuestionController::class, 'store']);
+        Route::post('/subjects/{subject}/questions/import', [AdminQuestionController::class, 'importCsv']);
+        Route::put('/questions/{question}', [AdminQuestionController::class, 'update']);
+        Route::delete('/questions/{question}', [AdminQuestionController::class, 'destroy']);
     });
 });

@@ -54,18 +54,26 @@ class StudySession extends Model
     /**
      * Consecutive-day streak, cumulative per day (two 10-minute sessions in one day still count),
      * bucketed by the device-reported local_date rather than completed_at — the server has no
-     * reliable user timezone to bucket by otherwise.
+     * reliable user timezone to bucket by otherwise. A day also qualifies on a completed quiz of
+     * >= 5 questions, even with zero tracked study minutes, per the spec's exact streak rule.
      */
     public static function currentStreakFor(User $user): int
     {
-        $qualifyingDays = static::where('user_id', $user->id)
+        $qualifyingStudyDays = static::where('user_id', $user->id)
             ->where('status', 'completed')
             ->whereNotNull('local_date')
             ->selectRaw('local_date')
             ->groupBy('local_date')
             ->havingRaw('SUM(actual_minutes) >= 15')
-            ->pluck('local_date')
-            ->flip();
+            ->pluck('local_date');
+
+        $qualifyingQuizDays = QuizAttempt::where('user_id', $user->id)
+            ->where('status', 'completed')
+            ->where('question_count', '>=', 5)
+            ->whereNotNull('local_date')
+            ->pluck('local_date');
+
+        $qualifyingDays = $qualifyingStudyDays->merge($qualifyingQuizDays)->unique()->flip();
 
         $streak = 0;
         $cursor = Carbon::today();

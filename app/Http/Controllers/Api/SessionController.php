@@ -5,12 +5,17 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\StudySession;
 use App\Models\Subject;
+use App\Services\BadgeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 class SessionController extends Controller
 {
+    public function __construct(private readonly BadgeService $badges)
+    {
+    }
+
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -121,7 +126,12 @@ class SessionController extends Controller
         // added per Stefan's Phase 3 review feedback. Level = floor(xp / 1000) + 1.
         $request->user()->increment('xp', $validated['actual_minutes']);
 
-        return response()->json($session->load('subject'));
+        $newlyAwarded = $this->badges->evaluateFor($request->user());
+
+        return response()->json([
+            ...$session->load('subject')->toArray(),
+            'newly_awarded_badges' => $newlyAwarded->map(fn ($b) => ['slug' => $b->slug, 'name' => $b->name, 'description' => $b->description])->values(),
+        ]);
     }
 
     /** Attaches a reflection after the fact — used by the completion screen, which completes the

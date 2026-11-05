@@ -25,4 +25,9 @@ class Subject extends Model
     {
         return $this->hasMany(Topic::class)->orderBy('position');
     }
+
+    public function questions(): HasMany
+    {
+        return $this->hasMany(Question::class);
+    }
 }
