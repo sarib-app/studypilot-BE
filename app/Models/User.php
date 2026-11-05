@@ -61,6 +61,11 @@ class User extends Authenticatable
         return $this->hasMany(UserBadge::class);
     }
 
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class);
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
