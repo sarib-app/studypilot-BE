@@ -51,6 +51,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/sessions/{session}/reflect', [SessionController::class, 'reflect']);
 
     Route::get('/subjects/{subject}/topics', [LearnController::class, 'topics']);
+    Route::get('/subjects/{subject}/questions-count', [LearnController::class, 'questionPoolSize']);
     Route::get('/topics/{topic}/content', [LearnController::class, 'content']);
 
     Route::post('/quizzes', [QuizController::class, 'store']);

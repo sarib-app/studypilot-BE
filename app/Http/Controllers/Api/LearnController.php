@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Question;
 use App\Models\Subject;
 use App\Models\Topic;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class LearnController extends Controller
 {
@@ -23,6 +25,18 @@ class LearnController extends Controller
             ->get();
 
         return response()->json($topics);
+    }
+
+    /** How many questions a quiz on this selection could actually draw from — lets the quiz
+     * setup screen shrink the 5/10/15 picker to what's really available, per spec, instead of
+     * silently clamping only after the student taps Start. */
+    public function questionPoolSize(Request $request, Subject $subject): JsonResponse
+    {
+        $count = Question::where('subject_id', $subject->id)
+            ->when($request->filled('topic_id'), fn ($q) => $q->where('topic_id', $request->integer('topic_id')))
+            ->count();
+
+        return response()->json(['count' => $count]);
     }
 
     public function content(Topic $topic): JsonResponse

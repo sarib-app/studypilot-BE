@@ -28,7 +28,9 @@ class QuizController extends Controller
         $validated = $request->validate([
             'subject_id' => ['required', 'integer', 'exists:subjects,id'],
             'topic_id' => ['nullable', 'integer', 'exists:topics,id'],
-            'question_count' => ['required', 'integer', 'in:5,10,15'],
+            // Not restricted to exactly 5/10/15 — the client shrinks to the real pool size when
+            // it's smaller than 5 (e.g. a brand-new topic with only 3 questions seeded so far).
+            'question_count' => ['required', 'integer', 'min:1', 'max:15'],
         ]);
 
         $pool = Question::where('subject_id', $validated['subject_id'])
