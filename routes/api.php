@@ -58,6 +58,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/subjects/{subject}/topics', [LearnController::class, 'topics']);
     Route::get('/subjects/{subject}/questions-count', [LearnController::class, 'questionPoolSize']);
     Route::get('/topics/{topic}/content', [LearnController::class, 'content']);
+    Route::get('/content/{content}/download', [LearnController::class, 'downloadContent']);
 
     Route::post('/quizzes', [QuizController::class, 'store']);
     Route::get('/quizzes/{quiz}', [QuizController::class, 'show']);
@@ -85,6 +86,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/topics/{topic}/content', [AdminLearningContentController::class, 'index']);
         Route::post('/topics/{topic}/content', [AdminLearningContentController::class, 'store']);
         Route::put('/content/{content}', [AdminLearningContentController::class, 'update']);
+        Route::get('/content/{content}/download', [AdminLearningContentController::class, 'download']);
         Route::delete('/content/{content}', [AdminLearningContentController::class, 'destroy']);
 
         Route::get('/subjects/{subject}/questions', [AdminQuestionController::class, 'index']);

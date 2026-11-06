@@ -14,7 +14,10 @@ class SubjectController extends Controller
     public function index(): JsonResponse
     {
         return response()->json(
-            Subject::whereNull('user_id')->with('topics')->orderBy('name')->get()
+            Subject::whereNull('user_id')
+                ->with(['topics' => fn ($q) => $q->withCount(['learningContent as content_count', 'questions as questions_count'])])
+                ->orderBy('name')
+                ->get()
         );
     }
 

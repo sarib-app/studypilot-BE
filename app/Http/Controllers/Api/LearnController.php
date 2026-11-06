@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\LearningContent;
 use App\Models\Question;
 use App\Models\Subject;
 use App\Models\Topic;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class LearnController extends Controller
 {
@@ -20,6 +23,7 @@ class LearnController extends Controller
                 'learningContent as notes_count' => fn ($q) => $q->where('type', 'note'),
                 'learningContent as videos_count' => fn ($q) => $q->where('type', 'video'),
                 'learningContent as flashcards_count' => fn ($q) => $q->where('type', 'flashcard'),
+                'learningContent as documents_count' => fn ($q) => $q->where('type', 'document'),
                 'questions as questions_count',
             ])
             ->get();
@@ -48,6 +52,14 @@ class LearnController extends Controller
             'notes' => $content->where('type', 'note')->values(),
             'videos' => $content->where('type', 'video')->values(),
             'flashcards' => $content->where('type', 'flashcard')->values(),
+            'documents' => $content->where('type', 'document')->values(),
         ]);
+    }
+
+    public function downloadContent(LearningContent $content): StreamedResponse
+    {
+        abort_if($content->type !== 'document' || ! $content->file_path, 404);
+
+        return Storage::disk('local')->download($content->file_path, $content->original_filename ?? 'document.pdf');
     }
 }

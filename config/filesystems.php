@@ -33,7 +33,11 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Deliberately false — this disk holds student document uploads and admin-authored
+            // learning-content PDFs, and every read must go through an auth-checked download()
+            // route. `serve: true` auto-registers an unauthenticated GET /storage/{path} that
+            // would otherwise bypass every ownership check those controllers do.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],
