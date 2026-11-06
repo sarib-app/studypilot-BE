@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Api\Admin\DocumentController as AdminDocumentController;
 use App\Http\Controllers\Api\Admin\LearningContentController as AdminLearningContentController;
+use App\Http\Controllers\Api\Admin\ProfileController as AdminProfileController;
 use App\Http\Controllers\Api\Admin\QuestionController as AdminQuestionController;
 use App\Http\Controllers\Api\Admin\SubjectController as AdminSubjectController;
 use App\Http\Controllers\Api\Admin\TopicController as AdminTopicController;
@@ -94,5 +96,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/documents', [AdminDocumentController::class, 'index']);
 
         Route::get('/users', [AdminUserController::class, 'index']);
+
+        Route::get('/overview', [AdminDashboardController::class, 'overview']);
+
+        Route::get('/profile', [AdminProfileController::class, 'show']);
+        Route::put('/profile', [AdminProfileController::class, 'update']);
+        Route::put('/profile/password', [AdminProfileController::class, 'updatePassword']);
     });
 });
