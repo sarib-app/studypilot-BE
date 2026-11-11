@@ -98,6 +98,16 @@ class QuestionController extends Controller
                 continue; // skip blank lines
             }
 
+            // A row with MORE fields than the header (e.g. an unquoted comma inside a prompt
+            // split it in two) used to crash array_combine and fail the whole import instead of
+            // just this row — exactly the "per-row validation errors" this endpoint promises.
+            if (count($row) > count($header)) {
+                $errors[] = ['row' => $rowNumber, 'errors' => [
+                    'format' => ['This row has more fields than the header — check for a comma inside a value that needs to be wrapped in quotes.'],
+                ]];
+                continue;
+            }
+
             $data = array_combine($header, array_pad($row, count($header), null));
 
             try {
