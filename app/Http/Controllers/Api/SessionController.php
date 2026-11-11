@@ -102,6 +102,22 @@ class SessionController extends Controller
             ]);
         }
 
+        // Without this, nothing stopped a student from starting a second session while a first
+        // one was still in_progress (e.g. backgrounding Cockpit and tapping Start on a different
+        // planned session) — both would run simultaneously and silently double-count study time.
+        $alreadyActive = StudySession::where('user_id', $request->user()->id)
+            ->where('status', 'in_progress')
+            ->where('id', '!=', $session->id)
+            ->with('subject')
+            ->first();
+
+        if ($alreadyActive) {
+            return response()->json([
+                'message' => 'You already have an active session running.',
+                'active_session' => $alreadyActive,
+            ], 409);
+        }
+
         $session->update(['status' => 'in_progress', 'started_at' => now()]);
 
         return response()->json($session->load('subject'));
