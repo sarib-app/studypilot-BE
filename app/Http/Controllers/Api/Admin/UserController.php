@@ -29,6 +29,33 @@ class UserController extends Controller
      * of activity stats the Overview screen already shows in aggregate, scoped to one user. */
     public function show(User $user): JsonResponse
     {
+        return response()->json($this->detailPayload($user));
+    }
+
+    /** Support/admin editing of a student's own profile fields — not a replacement for the
+     * student's own account screen, just lets support fix a typo or correct a dropped field
+     * without needing the student to do it themselves. Deliberately excludes `role` — that
+     * stays guarded (see the model's #[Fillable] comment) and is never settable through a
+     * routine profile-edit form, only through a context that's already verified the caller may
+     * grant it. */
+    public function update(Request $request, User $user): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'grade_year' => ['nullable', 'string', 'max:50'],
+            'curriculum' => ['nullable', 'string', 'max:255'],
+            'city' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $user->update($validated);
+
+        // Same shape as show() — the detail page re-renders its stats cards straight off this
+        // response, and a bare $user->load(...) here once left `stats` undefined and crashed it.
+        return response()->json($this->detailPayload($user));
+    }
+
+    private function detailPayload(User $user): array
+    {
         $user->load('subjects:id,name,color_key');
 
         $completedSessions = StudySession::where('user_id', $user->id)->where('status', 'completed')->count();
@@ -36,7 +63,7 @@ class UserController extends Controller
         $totalQuizAttempts = QuizAttempt::where('user_id', $user->id)->count();
         $completedQuizAttempts = QuizAttempt::where('user_id', $user->id)->where('status', 'completed')->count();
 
-        return response()->json([
+        return [
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
@@ -58,26 +85,6 @@ class UserController extends Controller
                     : 0,
                 'documents_count' => $user->documents()->count(),
             ],
-        ]);
-    }
-
-    /** Support/admin editing of a student's own profile fields — not a replacement for the
-     * student's own account screen, just lets support fix a typo or correct a dropped field
-     * without needing the student to do it themselves. Deliberately excludes `role` — that
-     * stays guarded (see the model's #[Fillable] comment) and is never settable through a
-     * routine profile-edit form, only through a context that's already verified the caller may
-     * grant it. */
-    public function update(Request $request, User $user): JsonResponse
-    {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'grade_year' => ['nullable', 'string', 'max:50'],
-            'curriculum' => ['nullable', 'string', 'max:255'],
-            'city' => ['nullable', 'string', 'max:255'],
-        ]);
-
-        $user->update($validated);
-
-        return response()->json($user->load('subjects:id,name,color_key'));
+        ];
     }
 }
