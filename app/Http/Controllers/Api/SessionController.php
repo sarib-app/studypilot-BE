@@ -55,6 +55,20 @@ class SessionController extends Controller
         return response()->json($session->load('subject'));
     }
 
+    /** Lets Cockpit recover a session that's still in_progress after the app was fully
+     * terminated and relaunched — a cold start has no route param to tell it which session to
+     * resume, so without this it fell back to the "pick a subject" screen even though a real
+     * session was still running server-side. */
+    public function active(Request $request): JsonResponse
+    {
+        $session = StudySession::where('user_id', $request->user()->id)
+            ->where('status', 'in_progress')
+            ->with('subject')
+            ->first();
+
+        return response()->json($session);
+    }
+
     public function store(Request $request): JsonResponse
     {
         $user = $request->user();

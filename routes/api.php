@@ -54,6 +54,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/sessions', [SessionController::class, 'index']);
     Route::post('/sessions', [SessionController::class, 'store']);
     Route::get('/sessions/history', [SessionController::class, 'history']);
+    Route::get('/sessions/active', [SessionController::class, 'active']);
     Route::post('/sessions/copy-last-week', [SessionController::class, 'copyLastWeek']);
     Route::get('/sessions/{session}', [SessionController::class, 'show']);
     Route::put('/sessions/{session}', [SessionController::class, 'update']);
