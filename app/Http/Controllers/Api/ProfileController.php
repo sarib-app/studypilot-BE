@@ -29,7 +29,9 @@ class ProfileController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'grade_year' => ['required', 'string', 'max:50'],
             'curriculum' => ['required', 'string', 'max:255'],
-            'city' => ['required', 'string', 'max:255'],
+            // Optional since Stefanie's ADHD-friendly onboarding request dropped it from sign-up —
+            // still settable later from the account screen, so it stays a real column/rule, not removed.
+            'city' => ['nullable', 'string', 'max:255'],
             'dob' => ['bail', ...$dobRules, 'date', 'before:today', new MinimumAge(13)],
         ]);
 
