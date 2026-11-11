@@ -30,6 +30,13 @@ Route::post('/auth/reset-password', [AuthController::class, 'resetPassword']);
 Route::post('/auth/google', [AuthController::class, 'googleSignIn']);
 Route::post('/auth/apple', [AuthController::class, 'appleSignIn']);
 
+// Short-lived signed link so a PDF can be opened with Linking.openURL (the system viewer
+// can't attach a Bearer token) — the signature itself is the access control, minted only
+// from the authenticated /documents list below, so there's no separate ownership check here.
+Route::get('/documents/{document}/public-download', [DocumentController::class, 'publicDownload'])
+    ->name('documents.public-download')
+    ->middleware('signed');
+
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::delete('/account', [AuthController::class, 'deleteAccount']);
@@ -69,6 +76,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/documents', [DocumentController::class, 'index']);
     Route::post('/documents', [DocumentController::class, 'store']);
+    Route::put('/documents/{document}', [DocumentController::class, 'update']);
     Route::get('/documents/{document}/download', [DocumentController::class, 'download']);
     Route::delete('/documents/{document}', [DocumentController::class, 'destroy']);
 

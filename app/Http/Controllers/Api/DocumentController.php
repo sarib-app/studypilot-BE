@@ -7,6 +7,7 @@ use App\Models\Document;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -27,7 +28,7 @@ class DocumentController extends Controller
             $query->where('topic_id', $request->integer('topic_id'));
         }
 
-        return response()->json($query->latest()->get());
+        return response()->json($this->withDownloadUrls($query->latest()->get()));
     }
 
     /** Accepts either an uploaded PDF file or typed note text — never both — per the spec's
@@ -82,12 +83,39 @@ class DocumentController extends Controller
             ]);
         }
 
-        return response()->json($document->load(['subject', 'topic']), 201);
+        return response()->json($this->withDownloadUrls([$document->load(['subject', 'topic'])])[0], 201);
+    }
+
+    /** Title is renamable either way; body only makes sense for a typed note — there's no
+     * "edit" for a PDF's actual content, just reopening it (see publicDownload below). */
+    public function update(Request $request, Document $document): JsonResponse
+    {
+        abort_if($document->user_id !== $request->user()->id, 404);
+
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'body' => [$document->type === 'typed_note' ? 'required' : 'prohibited', 'string'],
+        ]);
+
+        $document->update([
+            'title' => $validated['title'],
+            ...($document->type === 'typed_note' ? ['body' => $validated['body'], 'size_bytes' => strlen($validated['body'])] : []),
+        ]);
+
+        return response()->json($this->withDownloadUrls([$document->load(['subject', 'topic'])])[0]);
     }
 
     public function download(Request $request, Document $document): StreamedResponse
     {
         abort_if($document->user_id !== $request->user()->id, 404);
+        abort_if($document->type !== 'pdf' || ! $document->file_path, 404);
+
+        return Storage::disk('local')->download($document->file_path, $document->original_filename ?? 'document.pdf');
+    }
+
+    /** Signature-gated, not auth-gated — see the route comment for why. */
+    public function publicDownload(Document $document): StreamedResponse
+    {
         abort_if($document->type !== 'pdf' || ! $document->file_path, 404);
 
         return Storage::disk('local')->download($document->file_path, $document->original_filename ?? 'document.pdf');
@@ -103,5 +131,21 @@ class DocumentController extends Controller
         $document->delete();
 
         return response()->json(['message' => 'Document deleted.']);
+    }
+
+    /** @param iterable<int, Document> $documents */
+    private function withDownloadUrls(iterable $documents): iterable
+    {
+        foreach ($documents as $document) {
+            if ($document->type === 'pdf') {
+                $document->download_url = URL::temporarySignedRoute(
+                    'documents.public-download',
+                    now()->addMinutes(10),
+                    ['document' => $document->id],
+                );
+            }
+        }
+
+        return $documents;
     }
 }
