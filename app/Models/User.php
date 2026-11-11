@@ -31,6 +31,7 @@ use Laravel\Sanctum\HasApiTokens;
     'notify_streak_nudges',
     'notify_achievements',
     'notify_product_updates',
+    'notify_daily_planning',
 ])]
 // role and organization_id are deliberately NOT fillable — never settable through a normal
 // profile-update style request; only ever assigned directly (e.g. User::create(array_merge(...,
@@ -88,6 +89,7 @@ class User extends Authenticatable
             'notify_streak_nudges' => 'boolean',
             'notify_achievements' => 'boolean',
             'notify_product_updates' => 'boolean',
+            'notify_daily_planning' => 'boolean',
         ];
     }
 }

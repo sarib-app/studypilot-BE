@@ -105,8 +105,9 @@ class ProfileController extends Controller
         return response()->json($user->load('subjects'));
     }
 
-    /** The 5 category toggles from spec 9.1 — separate from reminder lead-time above, which is a
-     * different business rule (section 3.3) even though both live on the same Settings screen. */
+    /** The category toggles from spec 9.1, plus notify_daily_planning (Stephanie's morning +
+     * conditional-afternoon planning reminders) — separate from reminder lead-time above, which
+     * is a different business rule (section 3.3) even though both live on the same screen. */
     public function updateNotificationSettings(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -115,6 +116,7 @@ class ProfileController extends Controller
             'notify_streak_nudges' => ['required', 'boolean'],
             'notify_achievements' => ['required', 'boolean'],
             'notify_product_updates' => ['required', 'boolean'],
+            'notify_daily_planning' => ['required', 'boolean'],
         ]);
 
         $user = $request->user();
