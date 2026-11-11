@@ -106,6 +106,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/documents', [AdminDocumentController::class, 'index']);
 
         Route::get('/users', [AdminUserController::class, 'index']);
+        Route::get('/users/{user}', [AdminUserController::class, 'show']);
+        Route::put('/users/{user}', [AdminUserController::class, 'update']);
 
         Route::get('/overview', [AdminDashboardController::class, 'overview']);
 
