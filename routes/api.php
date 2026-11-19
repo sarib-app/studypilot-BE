@@ -69,6 +69,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/content/{content}/download', [LearnController::class, 'downloadContent']);
 
     Route::post('/quizzes', [QuizController::class, 'store']);
+    Route::get('/quizzes/history', [QuizController::class, 'history']);
     Route::get('/quizzes/{quiz}', [QuizController::class, 'show']);
     Route::put('/quizzes/{quiz}/answers', [QuizController::class, 'answer']);
     Route::post('/quizzes/{quiz}/submit', [QuizController::class, 'submit']);

@@ -77,6 +77,20 @@ class QuizController extends Controller
         return response()->json($this->presentForTaking($attempt), 201);
     }
 
+    /** Past attempts to browse back to — Stefan's ask, not in the original MVP spec (which only
+     * covered the immediate post-quiz summary/review), but mirrors SessionController::history()'s
+     * existing pattern exactly. */
+    public function history(Request $request): JsonResponse
+    {
+        $attempts = QuizAttempt::where('user_id', $request->user()->id)
+            ->where('status', 'completed')
+            ->with(['subject', 'topic'])
+            ->orderByDesc('completed_at')
+            ->paginate(20);
+
+        return response()->json($attempts);
+    }
+
     public function show(Request $request, QuizAttempt $quiz): JsonResponse
     {
         $this->authorizeOwner($request, $quiz);
