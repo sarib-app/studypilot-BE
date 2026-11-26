@@ -35,14 +35,27 @@ class SessionController extends Controller
         return response()->json($query->orderBy('scheduled_at')->get());
     }
 
-    /** Full completed-session log, newest first — distinct from index() above, which is always
-     * scoped to a single day or week for the Plan screen. */
+    /** Full session log, newest first — distinct from index() above, which is always scoped to
+     * a single day or week for the Plan screen. Defaults to completed-only when the client
+     * omits `status` (the original behaviour, before subject/status/date-range filters existed
+     * here); the client sends that default explicitly rather than this endpoint assuming it, so
+     * "show all statuses" is simply omitting the param instead of needing a magic sentinel. */
     public function history(Request $request): JsonResponse
     {
+        $validated = $request->validate([
+            'subject_id' => ['nullable', 'integer', 'exists:subjects,id'],
+            'status' => ['nullable', 'in:planned,in_progress,completed,missed'],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date'],
+        ]);
+
         $sessions = StudySession::where('user_id', $request->user()->id)
-            ->where('status', 'completed')
+            ->when($validated['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
+            ->when($validated['subject_id'] ?? null, fn ($q, $subjectId) => $q->where('subject_id', $subjectId))
+            ->when($validated['from'] ?? null, fn ($q, $from) => $q->whereDate('scheduled_at', '>=', $from))
+            ->when($validated['to'] ?? null, fn ($q, $to) => $q->whereDate('scheduled_at', '<=', $to))
             ->with('subject')
-            ->orderByDesc('completed_at')
+            ->orderByDesc('scheduled_at')
             ->paginate(20);
 
         return response()->json($sessions);
