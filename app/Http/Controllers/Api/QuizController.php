@@ -82,8 +82,13 @@ class QuizController extends Controller
      * existing pattern exactly. */
     public function history(Request $request): JsonResponse
     {
+        $validated = $request->validate(['subject_id' => ['nullable', 'integer', 'exists:subjects,id']]);
+
         $attempts = QuizAttempt::where('user_id', $request->user()->id)
             ->where('status', 'completed')
+            // Lets the subject/Locker screen show "have I attempted this before" inline, not just
+            // the flat account-wide Quiz History list.
+            ->when($validated['subject_id'] ?? null, fn ($q, $subjectId) => $q->where('subject_id', $subjectId))
             ->with(['subject', 'topic'])
             ->orderByDesc('completed_at')
             ->paginate(20);
