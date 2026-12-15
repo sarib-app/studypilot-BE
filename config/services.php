@@ -47,4 +47,11 @@ return [
         'bundle_id' => env('APPLE_BUNDLE_ID'),
     ],
 
+    // AiService — powers the student "Need Help" assistant and the admin question-bank
+    // AI-assisted generator. See AiService for the actual API calls.
+    'anthropic' => [
+        'api_key' => env('ANTHROPIC_API_KEY'),
+        'model' => env('ANTHROPIC_MODEL', 'claude-haiku-4-5'),
+    ],
+
 ];

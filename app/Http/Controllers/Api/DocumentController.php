@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Document;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use Smalot\PdfParser\Parser as PdfParser;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -70,6 +72,7 @@ class DocumentController extends Controller
                 'file_path' => $path,
                 'original_filename' => $file->getClientOriginalName(),
                 'size_bytes' => $file->getSize(),
+                'extracted_text' => $this->extractPdfText(Storage::disk('local')->path($path)),
             ]);
         } else {
             $document = Document::create([
@@ -131,6 +134,21 @@ class DocumentController extends Controller
         $document->delete();
 
         return response()->json(['message' => 'Document deleted.']);
+    }
+
+    /** Best-effort — a scanned/image-only or malformed PDF just ends up with no extracted text,
+     * which only means Pilot can't read it yet; the upload itself still succeeds either way. */
+    private function extractPdfText(string $absolutePath): ?string
+    {
+        try {
+            $text = (new PdfParser())->parseFile($absolutePath)->getText();
+
+            return trim($text) === '' ? null : $text;
+        } catch (\Throwable $e) {
+            Log::warning('PDF text extraction failed', ['path' => $absolutePath, 'error' => $e->getMessage()]);
+
+            return null;
+        }
     }
 
     /** @param iterable<int, Document> $documents */

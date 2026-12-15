@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\AiQuestionController as AdminAiQuestionController;
 use App\Http\Controllers\Api\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Api\Admin\DocumentController as AdminDocumentController;
 use App\Http\Controllers\Api\Admin\LearningContentController as AdminLearningContentController;
@@ -8,6 +9,7 @@ use App\Http\Controllers\Api\Admin\QuestionController as AdminQuestionController
 use App\Http\Controllers\Api\Admin\SubjectController as AdminSubjectController;
 use App\Http\Controllers\Api\Admin\TopicController as AdminTopicController;
 use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
+use App\Http\Controllers\Api\AiController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BadgeController;
 use App\Http\Controllers\Api\DocumentController;
@@ -76,6 +78,10 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/badges', [BadgeController::class, 'index']);
 
+    Route::post('/ai/ask', [AiController::class, 'ask']);
+    Route::post('/ai/notes', [AiController::class, 'saveNote']);
+    Route::post('/ai/quiz', [AiController::class, 'generateQuiz']);
+
     Route::get('/documents', [DocumentController::class, 'index']);
     Route::post('/documents', [DocumentController::class, 'store']);
     Route::put('/documents/{document}', [DocumentController::class, 'update']);
@@ -102,6 +108,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/subjects/{subject}/questions', [AdminQuestionController::class, 'index']);
         Route::post('/subjects/{subject}/questions', [AdminQuestionController::class, 'store']);
         Route::post('/subjects/{subject}/questions/import', [AdminQuestionController::class, 'importCsv']);
+        Route::post('/subjects/{subject}/questions/generate', [AdminAiQuestionController::class, 'generate']);
         Route::put('/questions/{question}', [AdminQuestionController::class, 'update']);
         Route::delete('/questions/{question}', [AdminQuestionController::class, 'destroy']);
 
