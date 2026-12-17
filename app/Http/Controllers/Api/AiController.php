@@ -7,6 +7,7 @@ use App\Models\Document;
 use App\Models\Subject;
 use App\Models\User;
 use App\Services\AiService;
+use App\Services\QuizService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,8 +15,10 @@ use RuntimeException;
 
 class AiController extends Controller
 {
-    public function __construct(private readonly AiService $ai)
-    {
+    public function __construct(
+        private readonly AiService $ai,
+        private readonly QuizService $quizzes,
+    ) {
     }
 
     /** The in-session "Need Help" ask — grade-level-general text answer, with an optional real
@@ -83,9 +86,10 @@ class AiController extends Controller
 
     /** On-demand AI-generated quiz on the just-asked-about topic. Real Question/QuestionChoice
      * rows get created — the same tables the admin bank and the existing quiz-taking flow
-     * already use — so taking it afterwards is just a normal POST /quizzes with this topic_id;
-     * no separate quiz-taking path needed, and normal time/activity/badge tracking applies
-     * exactly like it already does for any bank quiz. */
+     * already use — and the returned quiz attempt is started from exactly those generated
+     * questions (QuizService::startFromQuestionIds), not a random sample of the subject's whole
+     * bank, so normal time/activity/badge tracking applies exactly like it already does for any
+     * bank quiz. */
     public function generateQuiz(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -137,11 +141,17 @@ class AiController extends Controller
             return $ids;
         });
 
-        return response()->json([
-            'subject_id' => $subject->id,
-            'topic_id' => $validated['topic_id'] ?? null,
-            'question_count' => count($createdIds),
-        ], 201);
+        // Start the quiz from exactly these just-generated questions, not a random sample of the
+        // whole subject's bank — otherwise the student can end up quizzed on unrelated questions
+        // instead of the topic they just asked Pilot about.
+        $attempt = $this->quizzes->startFromQuestionIds(
+            $request->user(),
+            $subject->id,
+            $validated['topic_id'] ?? null,
+            $createdIds,
+        );
+
+        return response()->json($this->quizzes->presentForTaking($attempt), 201);
     }
 
     /** A specific document the student picked takes priority; otherwise, for a general question,

@@ -3,10 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Question;
 use App\Models\QuizAttempt;
-use App\Models\Subject;
 use App\Services\BadgeService;
+use App\Services\QuizService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,17 +13,16 @@ use Illuminate\Validation\ValidationException;
 
 class QuizController extends Controller
 {
-    public function __construct(private readonly BadgeService $badges)
-    {
+    public function __construct(
+        private readonly BadgeService $badges,
+        private readonly QuizService $quizzes,
+    ) {
     }
 
-    /** Starts a quiz: picks a random set of questions from the subject (optionally scoped to one
-     * topic), shrinking the requested count to what the bank actually has and skipping questions
-     * used in the user's last attempt on this same subject/topic where the pool is big enough to
-     * avoid repeats — both exactly per the spec's quiz-start and retry rules. */
+    /** Starts a quiz from a random sample of the subject's question bank — see
+     * QuizService::startFromPool() for the sampling/repeat-avoidance rules. */
     public function store(Request $request): JsonResponse
     {
-        $user = $request->user();
         $validated = $request->validate([
             'subject_id' => ['required', 'integer', 'exists:subjects,id'],
             'topic_id' => ['nullable', 'integer', 'exists:topics,id'],
@@ -33,48 +31,14 @@ class QuizController extends Controller
             'question_count' => ['required', 'integer', 'min:1', 'max:15'],
         ]);
 
-        $pool = Question::where('subject_id', $validated['subject_id'])
-            ->when($validated['topic_id'] ?? null, fn ($q, $topicId) => $q->where('topic_id', $topicId));
+        $attempt = $this->quizzes->startFromPool(
+            $request->user(),
+            $validated['subject_id'],
+            $validated['topic_id'] ?? null,
+            $validated['question_count'],
+        );
 
-        $poolIds = $pool->pluck('id');
-
-        if ($poolIds->isEmpty()) {
-            throw ValidationException::withMessages(['subject_id' => ['No questions are available for this selection yet.']]);
-        }
-
-        $recentlyUsed = QuizAttempt::where('user_id', $user->id)
-            ->where('subject_id', $validated['subject_id'])
-            ->where('topic_id', $validated['topic_id'] ?? null)
-            ->where('status', 'completed')
-            ->latest('completed_at')
-            ->first()
-            ?->answers()->pluck('question_id') ?? collect();
-
-        $questionCount = min($validated['question_count'], $poolIds->count());
-
-        $avoidingRepeats = $poolIds->diff($recentlyUsed);
-        $candidateIds = $avoidingRepeats->count() >= $questionCount ? $avoidingRepeats : $poolIds;
-
-        $selectedIds = $candidateIds->shuffle()->take($questionCount)->values();
-
-        $attempt = DB::transaction(function () use ($user, $validated, $questionCount, $selectedIds) {
-            $attempt = QuizAttempt::create([
-                'user_id' => $user->id,
-                'subject_id' => $validated['subject_id'],
-                'topic_id' => $validated['topic_id'] ?? null,
-                'question_count' => $questionCount,
-                'status' => 'in_progress',
-                'started_at' => now(),
-            ]);
-
-            foreach ($selectedIds as $i => $questionId) {
-                $attempt->answers()->create(['question_id' => $questionId, 'position' => $i]);
-            }
-
-            return $attempt;
-        });
-
-        return response()->json($this->presentForTaking($attempt), 201);
+        return response()->json($this->quizzes->presentForTaking($attempt), 201);
     }
 
     /** Past attempts to browse back to — Stefan's ask, not in the original MVP spec (which only
@@ -101,7 +65,7 @@ class QuizController extends Controller
         $this->authorizeOwner($request, $quiz);
 
         return response()->json(
-            $quiz->status === 'completed' ? $this->presentResults($quiz) : $this->presentForTaking($quiz)
+            $quiz->status === 'completed' ? $this->presentResults($quiz) : $this->quizzes->presentForTaking($quiz)
         );
     }
 
@@ -172,27 +136,6 @@ class QuizController extends Controller
             ...$this->presentResults($quiz->fresh()),
             'newly_awarded_badges' => $newlyAwarded->map(fn ($b) => ['slug' => $b->slug, 'name' => $b->name, 'description' => $b->description])->values(),
         ]);
-    }
-
-    /** Questions + choices, with is_correct stripped so an in-progress quiz can't be peeked at. */
-    private function presentForTaking(QuizAttempt $quiz): array
-    {
-        $quiz->load('answers.question.choices');
-
-        return [
-            'id' => $quiz->id,
-            'subject_id' => $quiz->subject_id,
-            'topic_id' => $quiz->topic_id,
-            'question_count' => $quiz->question_count,
-            'status' => $quiz->status,
-            'questions' => $quiz->answers->map(fn ($answer) => [
-                'question_id' => $answer->question_id,
-                'position' => $answer->position,
-                'prompt' => $answer->question->prompt,
-                'selected_choice_id' => $answer->selected_choice_id,
-                'choices' => $answer->question->choices->map(fn ($c) => ['id' => $c->id, 'text' => $c->text])->values(),
-            ])->values(),
-        ];
     }
 
     /** Summary + full review, both per the spec's two-step results flow — the mobile client
