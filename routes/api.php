@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\AiController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BadgeController;
 use App\Http\Controllers\Api\DocumentController;
+use App\Http\Controllers\Api\DocumentHighlightController;
 use App\Http\Controllers\Api\HomeController;
 use App\Http\Controllers\Api\LearnController;
 use App\Http\Controllers\Api\ProfileController;
@@ -87,6 +88,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/documents/{document}', [DocumentController::class, 'update']);
     Route::get('/documents/{document}/download', [DocumentController::class, 'download']);
     Route::delete('/documents/{document}', [DocumentController::class, 'destroy']);
+    Route::get('/documents/{document}/highlights', [DocumentHighlightController::class, 'index']);
+    Route::post('/documents/{document}/highlights', [DocumentHighlightController::class, 'store']);
+    Route::delete('/highlights/{highlight}', [DocumentHighlightController::class, 'destroy']);
 
     Route::middleware('admin')->prefix('admin')->group(function () {
         Route::get('/subjects', [AdminSubjectController::class, 'index']);

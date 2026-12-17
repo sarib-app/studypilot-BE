@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'user_id', 'subject_id', 'topic_id', 'type', 'title',
@@ -30,6 +31,11 @@ class Document extends Model
     public function topic(): BelongsTo
     {
         return $this->belongsTo(Topic::class);
+    }
+
+    public function highlights(): HasMany
+    {
+        return $this->hasMany(DocumentHighlight::class);
     }
 
     /** The readable text of this document, whatever its type — null if a PDF's text was never

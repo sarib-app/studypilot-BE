@@ -1,0 +1,101 @@
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #0A0E27;
+  color: #F5F6FF;
+  font-family: -apple-system, system-ui, sans-serif;
+  overscroll-behavior: none;
+}
+
+#pages {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0 80px;
+}
+
+.page {
+  position: relative;
+  background: #141A3D;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.page canvas {
+  display: block;
+}
+
+/* pdf.js TextLayer's own stylesheet normally ships in web/pdf_viewer.css — we only need the
+   handful of rules that make selection/positioning behave, not the full viewer stylesheet. */
+.textLayer {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  opacity: 1;
+  line-height: 1;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  z-index: 1;
+}
+
+.textLayer span,
+.textLayer br {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+
+.textLayer ::selection {
+  background: rgba(91, 127, 255, 0.35);
+}
+
+.highlight-mark {
+  position: absolute;
+  background: rgba(139, 108, 255, 0.35);
+  border-radius: 2px;
+  z-index: 2;
+  pointer-events: auto;
+}
+
+.toolbar {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  background: #1B2350;
+  border-radius: 999px;
+  padding: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  z-index: 10;
+}
+
+.toolbar.hidden { display: none; }
+
+.toolbar button {
+  border: none;
+  border-radius: 999px;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #F5F6FF;
+  background: #5B7FFF;
+}
+
+.toolbar button:active { opacity: 0.8; }
+
+#btn-remove-highlight {
+  background: #2A2F55;
+}
+
+.loading {
+  padding: 40px 16px;
+  text-align: center;
+  color: rgba(245, 246, 255, 0.6);
+  font-size: 14px;
+}
