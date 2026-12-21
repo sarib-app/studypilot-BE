@@ -144,14 +144,29 @@ document.addEventListener('selectionchange', () => {
   }, 80);
 });
 
-for (const btn of [btnHighlight, btnExplain, btnExplainExisting, btnRemoveHighlight]) {
-  // Keep the text selection alive through the tap — without this, the browser clears the
-  // selection on pointerdown before the click handler below ever runs.
+// On iOS, tapping outside an active text selection makes the OS start collapsing that
+// selection as part of its own native gesture handling — and the synthetic `click` event can
+// arrive well after our 80ms selectionchange debounce already nulled `pendingSelection` in
+// response to that collapse. `touchend` fires immediately on finger-lift, before that race is
+// lost, so these buttons act on it directly instead of waiting for `click` (which is kept only
+// as a mouse/desktop fallback, guarded so it can't double-fire after a touchend already acted).
+function bindTapAction(btn, action) {
+  let handledViaTouch = false;
   btn.addEventListener('mousedown', (e) => e.preventDefault());
   btn.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+  btn.addEventListener('touchend', (e) => {
+    e.preventDefault();
+    handledViaTouch = true;
+    action();
+    setTimeout(() => { handledViaTouch = false; }, 400);
+  }, { passive: false });
+  btn.addEventListener('click', () => {
+    if (handledViaTouch) return;
+    action();
+  });
 }
 
-btnHighlight.addEventListener('click', () => {
+bindTapAction(btnHighlight, () => {
   if (!pendingSelection) return;
   const localId = `local-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const { pageNumber, rects, text } = pendingSelection;
@@ -161,20 +176,20 @@ btnHighlight.addEventListener('click', () => {
   hideToolbars();
 });
 
-btnExplain.addEventListener('click', () => {
+bindTapAction(btnExplain, () => {
   if (!pendingSelection) return;
   post({ type: 'explain_requested', text: pendingSelection.text, page_number: pendingSelection.pageNumber });
   window.getSelection()?.removeAllRanges();
   hideToolbars();
 });
 
-btnExplainExisting.addEventListener('click', () => {
+bindTapAction(btnExplainExisting, () => {
   if (!activeHighlight) return;
   post({ type: 'explain_requested', text: activeHighlight.text, page_number: activeHighlight.pageNumber });
   hideToolbars();
 });
 
-btnRemoveHighlight.addEventListener('click', () => {
+bindTapAction(btnRemoveHighlight, () => {
   if (!activeHighlight) return;
   post({ type: 'highlight_deleted', id: activeHighlight.id, localId: activeHighlight.localId });
   removeHighlightEntry(activeHighlight);
