@@ -33,5 +33,11 @@ Route::get('/pdf-viewer/{path?}', function (?string $path = null) {
 
     return response()->file($full, [
         'Content-Type' => $mimeByExtension[$extension] ?? mime_content_type($full),
-    ]);
+    ])
+        // These files are still under active iteration — a stale on-device cache of a
+        // previously-broken response (e.g. the pre-fix "text/x-asm" reader.css) must not
+        // outlive a fix. Revisit once the viewer is stable. Set after construction: passing
+        // Cache-Control through the headers array is silently overridden by
+        // BinaryFileResponse's own default caching headers.
+        ->setCache(['no_store' => true]);
 })->where('path', '.*');
