@@ -35,12 +35,24 @@ function hideToolbars() {
   activeHighlight = null;
 }
 
-function positionToolbarAbove(el, rectClientTop, rectClientLeft) {
-  const top = Math.max(8, rectClientTop - 54 + window.scrollY);
-  el.style.top = `${top}px`;
-  el.style.left = `${rectClientLeft}px`;
-  el.style.transform = 'translateX(-50%)';
+function positionToolbarAbove(el, rectClientTop, centerX) {
+  // `el` is `position: fixed`, so its coordinates are viewport-relative already —
+  // `rectClientTop`/`centerX` (from getBoundingClientRect/getClientRects) are too, and must
+  // NOT be offset by window.scrollY (that would be document-relative, not viewport-relative).
   el.classList.remove('hidden');
+  const margin = 8;
+  const bottomSafeMargin = 24; // keep clear of the iOS home-indicator gesture area
+  const width = el.offsetWidth;
+  const height = el.offsetHeight;
+  const halfWidth = width / 2;
+  const minCenterX = margin + halfWidth;
+  const maxCenterX = window.innerWidth - margin - halfWidth;
+  const clampedCenterX = Math.min(Math.max(centerX, minCenterX), maxCenterX);
+  const maxTop = window.innerHeight - bottomSafeMargin - height;
+  const desiredTop = rectClientTop - height - 10;
+  const top = Math.min(Math.max(margin, desiredTop), maxTop);
+  el.style.top = `${top}px`;
+  el.style.left = `${clampedCenterX}px`;
 }
 
 function fractionRects(clientRects, pageEl) {
