@@ -79,6 +79,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/badges', [BadgeController::class, 'index']);
 
+    Route::get('/ai/usage', [AiController::class, 'usage']);
     Route::post('/ai/ask', [AiController::class, 'ask']);
     Route::post('/ai/notes', [AiController::class, 'saveNote']);
     Route::post('/ai/quiz', [AiController::class, 'generateQuiz']);

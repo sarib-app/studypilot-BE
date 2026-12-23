@@ -52,6 +52,8 @@ return [
     'anthropic' => [
         'api_key' => env('ANTHROPIC_API_KEY'),
         'model' => env('ANTHROPIC_MODEL', 'claude-haiku-4-5'),
+        // Flat per-student daily cap on AI-generation calls — see AiUsageService.
+        'daily_request_limit' => env('AI_DAILY_REQUEST_LIMIT', 30),
     ],
 
 ];

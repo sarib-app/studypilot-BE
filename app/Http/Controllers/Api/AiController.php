@@ -7,6 +7,7 @@ use App\Models\Document;
 use App\Models\Subject;
 use App\Models\User;
 use App\Services\AiService;
+use App\Services\AiUsageService;
 use App\Services\QuizService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,25 @@ class AiController extends Controller
     public function __construct(
         private readonly AiService $ai,
         private readonly QuizService $quizzes,
+        private readonly AiUsageService $usage,
     ) {
+    }
+
+    /** Shared 429 shape for both AI-generation endpoints — same {'message': ...} convention the
+     * 503 "AI unavailable" responses already use, so the frontend's existing error parsing
+     * (fieldErrors) doesn't need a new shape to handle. */
+    private function usageLimitResponse(): JsonResponse
+    {
+        return response()->json([
+            'message' => "You've reached today's AI usage limit — try again tomorrow.",
+        ], 429);
+    }
+
+    /** Lets the app show a "X/Y today" usage badge before the student has asked anything this
+     * session, instead of only learning the count after their first AI call. */
+    public function usage(Request $request): JsonResponse
+    {
+        return response()->json($this->usage->usageFor($request->user()));
     }
 
     /** The in-session "Need Help" ask — grade-level-general text answer, with an optional real
@@ -36,6 +55,11 @@ class AiController extends Controller
             'subject_id' => ['nullable', 'integer', 'exists:subjects,id'],
         ]);
 
+        $usage = $this->usage->tryConsume($request->user());
+        if ($usage === null) {
+            return $this->usageLimitResponse();
+        }
+
         $documents = $this->resolveDocuments($request->user(), $validated['document_id'] ?? null, $validated['subject_id'] ?? null);
 
         try {
@@ -50,7 +74,7 @@ class AiController extends Controller
             return response()->json(['message' => $e->getMessage()], 503);
         }
 
-        return response()->json($result);
+        return response()->json([...$result, 'usage' => $usage]);
     }
 
     /** Saves the question + Pilot's answer (and reference link, if any) straight into the
@@ -99,6 +123,11 @@ class AiController extends Controller
             'question_count' => ['integer', 'min:1', 'max:10'],
             'document_id' => ['nullable', 'integer'],
         ]);
+
+        $usage = $this->usage->tryConsume($request->user());
+        if ($usage === null) {
+            return $this->usageLimitResponse();
+        }
 
         $subject = Subject::findOrFail($validated['subject_id']);
         $count = $validated['question_count'] ?? 5;
@@ -151,7 +180,7 @@ class AiController extends Controller
             $createdIds,
         );
 
-        return response()->json($this->quizzes->presentForTaking($attempt), 201);
+        return response()->json([...$this->quizzes->presentForTaking($attempt), 'usage' => $usage], 201);
     }
 
     /** A specific document the student picked takes priority; otherwise, for a general question,

@@ -33,9 +33,10 @@ use Laravel\Sanctum\HasApiTokens;
     'notify_product_updates',
     'notify_daily_planning',
 ])]
-// role and organization_id are deliberately NOT fillable — never settable through a normal
-// profile-update style request; only ever assigned directly (e.g. User::create(array_merge(...,
-// ['role' => 'admin']))) from a context that's already verified the caller may do that.
+// role, organization_id, and the ai_requests_* usage counters are deliberately NOT fillable —
+// never settable through a normal profile-update style request; role/organization_id are only
+// ever assigned directly from a context that's already verified the caller may do that, and the
+// usage counters are only ever written by AiUsageService.
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -90,6 +91,7 @@ class User extends Authenticatable
             'notify_achievements' => 'boolean',
             'notify_product_updates' => 'boolean',
             'notify_daily_planning' => 'boolean',
+            'ai_requests_date' => 'date',
         ];
     }
 }
